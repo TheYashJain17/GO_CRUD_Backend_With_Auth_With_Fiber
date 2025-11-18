@@ -8,8 +8,8 @@ import (
 	"github.com/lib/pq"
 )
 
-var ErrEmailExists = errors.New("Email Already Exists")
-var ErrUserNotFound = errors.New("User Not Found")
+var ErrEmailExists = errors.New("email already exists")
+var ErrUserNotFound = errors.New("user not found")
 
 type UserRepository interface {
 	Create(u *models.User) error
