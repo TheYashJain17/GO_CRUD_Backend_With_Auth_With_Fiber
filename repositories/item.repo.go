@@ -78,9 +78,9 @@ func (p *PostgresItemRepository) ListByOwner(ownerId string) ([]*models.Item, er
 
 func (p *PostgresItemRepository) Update(i *models.Item) error {
 
-	query := "UPDATE items SET ownerid = $1, title = $2, description = $3"
+	query := "UPDATE items SET ownerid = $1, title = $2, description = $3 WHERE id = $4"
 
-	_, err := p.db.Exec(query, i.ID, i.OwnerId, i.Title, i.Description)
+	_, err := p.db.Exec(query, i.OwnerId, i.Title, i.Description, i.ID)
 
 	if err != nil {
 
