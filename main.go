@@ -50,6 +50,11 @@ func main() {
 
 	api := router.Group("/api/v1/go")
 
+	api.GET("", func(c *gin.Context) {
+
+		c.JSON(http.StatusOK, gin.H{"message": "Health route working fine"})
+
+	})
 	api.POST("/user/signup", userHandler.Signup)
 	api.POST("/user/login", userHandler.Login)
 
