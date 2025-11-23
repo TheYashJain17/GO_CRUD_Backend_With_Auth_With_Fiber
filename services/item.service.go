@@ -8,7 +8,7 @@ import (
 )
 
 type ItemService interface {
-	CreateItem(i *models.Item) error
+	CreateItem(OwnerId string, Title string, Description string) (*models.Item, error)
 	GetItemById(id string) (*models.Item, error)
 	ListItemByOwner(ownerId string) ([]*models.Item, error)
 	UpdateItem(i *models.Item) error
@@ -25,16 +25,23 @@ func NewItemService(r repositories.ItemRepository) ItemService {
 
 }
 
-func (s *itemService) CreateItem(i *models.Item) error {
+func (s *itemService) CreateItem(OwnerId string, Title string, Description string) (*models.Item, error) {
 
-	if err := s.repo.Create(i); err != nil {
+	it := &models.Item{
+
+		OwnerId:     OwnerId,
+		Title:       Title,
+		Description: Description,
+	}
+
+	if err := s.repo.Create(it); err != nil {
 
 		log.Println("Thre error we are getting is", err)
-		return err
+		return nil, err
 
 	}
 
-	return nil
+	return it, nil
 
 }
 
