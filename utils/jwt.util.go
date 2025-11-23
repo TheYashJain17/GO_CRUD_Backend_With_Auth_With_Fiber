@@ -13,7 +13,7 @@ var jwtSecret []byte
 
 func init() {
 
-	secret := os.Getenv("JWT_SECRET")
+	secret := os.Getenv("JWT_SECRET_KEY")
 
 	if secret == "" {
 
