@@ -42,9 +42,10 @@ func GenerateToken(userId string, email string) (string, error) {
 
 	claims := jwt.MapClaims{
 
-		"sub": userId,
-		"exp": time.Now().Add(time.Duration(expMin) * time.Minute).Unix(),
-		"iat": time.Now().Unix(),
+		"userId": userId,
+		"email":  email,
+		"exp":    time.Now().Add(time.Duration(expMin) * time.Minute).Unix(),
+		"iat":    time.Now().Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

@@ -3,8 +3,10 @@ package services
 import (
 	"errors"
 	"fmt"
+	"log"
 	"sample_go_crud/models"
 	"sample_go_crud/repositories"
+	"sample_go_crud/utils"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
@@ -12,8 +14,12 @@ import (
 
 type UserService interface {
 	Signup(name string, email string, password string) (*models.User, error)
-	Login(email string, password string) (*models.User, error)
+	Login(email string, password string) (*LoginResponse, error)
 	GetById(id string) (*models.User, error)
+}
+
+type LoginResponse struct {
+	LoginToken string `json:"loginToken"`
 }
 
 type userService struct {
@@ -64,7 +70,7 @@ func (s *userService) Signup(name string, email string, password string) (*model
 
 }
 
-func (s *userService) Login(email string, password string) (*models.User, error) {
+func (s *userService) Login(email string, password string) (*LoginResponse, error) {
 
 	if email == "" || password == "" {
 
@@ -86,9 +92,17 @@ func (s *userService) Login(email string, password string) (*models.User, error)
 
 	}
 
-	u.PasswordHash = ""
+	loginToken, err := utils.GenerateToken(u.ID, email)
 
-	return u, nil
+	if err != nil {
+
+		return nil, err
+
+	}
+
+	log.Println("The token value we are getting is", loginToken)
+
+	return &LoginResponse{LoginToken: loginToken}, nil
 
 }
 

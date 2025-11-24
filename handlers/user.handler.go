@@ -62,7 +62,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	}
 
-	u, err := h.svc.Login(req.Email, req.Password)
+	token, err := h.svc.Login(req.Email, req.Password)
 
 	if err != nil {
 
@@ -71,6 +71,6 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	}
 
-	c.JSON(http.StatusOK, gin.H{"user": u})
+	c.JSON(http.StatusOK, token)
 
 }
