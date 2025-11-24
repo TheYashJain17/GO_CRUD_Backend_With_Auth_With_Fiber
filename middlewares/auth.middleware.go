@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"log"
 	"net/http"
 	"sample_go_crud/utils"
 	"strings"
@@ -29,10 +30,13 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 
 		}
+		// log.Println("The parts we are getting from middlware is", parts)
 
 		tokenStr := parts[1]
 
-		userId, err := utils.ParseToken(tokenStr)
+		// log.Println("The token we are getting from middlware is", tokenStr)
+
+		userId, userEmail, err := utils.ParseToken(tokenStr)
 
 		if err != nil {
 
@@ -41,7 +45,10 @@ func AuthMiddleware() gin.HandlerFunc {
 
 		}
 
+		log.Println("The user info we are getting is", userId, userEmail)
+
 		c.Set("userId", userId)
+		c.Set("userEmail", userEmail)
 		c.Next()
 
 	}

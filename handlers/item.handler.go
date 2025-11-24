@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 	"sample_go_crud/models"
 	"sample_go_crud/services"
@@ -13,7 +14,7 @@ type ItemHandler struct {
 }
 
 type CreateItemRequest struct {
-	OwnerId     string `json:"owner_id" binding:"required"`
+	// OwnerId     string `json:"owner_id" binding:"required"`
 	Title       string `json:"title" binding:"required"`
 	Description string `json:"description"`
 }
@@ -35,19 +36,19 @@ func (h *ItemHandler) CreateItem(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-
-	}
-
-	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Println("The error we are getting on line 39 in create item is", err)
 
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 
 	}
 
-	i, err := h.svc.CreateItem(req.OwnerId, req.Title, req.Description)
+	userId := c.GetString("userId")
+
+	// i, err := h.svc.CreateItem(req.OwnerId, req.Title, req.Description)
+	i, err := h.svc.CreateItem(userId, req.Title, req.Description)
+
+	log.Println("The item we are getting is", i)
 
 	if err != nil {
 

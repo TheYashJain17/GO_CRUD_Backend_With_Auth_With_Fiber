@@ -7,22 +7,25 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/joho/godotenv"
 )
 
 var jwtSecret []byte
 
 func init() {
 
+	godotenv.Load()
+
 	secret := os.Getenv("JWT_SECRET_KEY")
 
 	if secret == "" {
 
-		log.Println("please provide jwt secret")
-		return
-
+		log.Fatalln("please provide jwt secret")
 	}
 
 	jwtSecret = []byte(secret)
+
+	// log.Println("The loaded jwt secret is", jwtSecret)
 
 }
 
@@ -42,10 +45,10 @@ func GenerateToken(userId string, email string) (string, error) {
 
 	claims := jwt.MapClaims{
 
-		"userId": userId,
-		"email":  email,
-		"exp":    time.Now().Add(time.Duration(expMin) * time.Minute).Unix(),
-		"iat":    time.Now().Unix(),
+		"userId":    userId,
+		"userEmail": email,
+		"exp":       time.Now().Add(time.Duration(expMin) * time.Minute).Unix(),
+		"iat":       time.Now().Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -54,7 +57,7 @@ func GenerateToken(userId string, email string) (string, error) {
 
 }
 
-func ParseToken(tokenStr string) (string, error) {
+func ParseToken(tokenStr string) (string, string, error) {
 
 	token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
 
@@ -65,26 +68,38 @@ func ParseToken(tokenStr string) (string, error) {
 		}
 		return jwtSecret, nil
 	})
+	// log.Println("The token we are getting in parse token is ", token)
 
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if !token.Valid {
-		return "", jwt.ErrTokenInvalidId
+
+		log.Println("Is it inside !token.Valid on line 78")
+
+		return "", "", jwt.ErrTokenInvalidId
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 
+	// log.Println("The claims we are getting are ", claims)
+
 	if !ok {
 
-		return "", jwt.ErrTokenMalformed
+		return "", "", jwt.ErrTokenMalformed
 
 	}
 
-	sub, ok := claims["sub"].(string)
+	userId, ok := claims["userId"].(string)
 	if !ok {
-		return "", jwt.ErrTokenMalformed
+		return "", "", jwt.ErrTokenMalformed
 	}
-	return sub, nil
+
+	userEmail, ok := claims["userEmail"].(string)
+	if !ok {
+		return "", "", jwt.ErrTokenMalformed
+	}
+
+	return userId, userEmail, nil
 
 }

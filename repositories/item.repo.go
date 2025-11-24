@@ -27,9 +27,9 @@ func NewPostgresItemRepo(db *sqlx.DB) *PostgresItemRepository {
 
 func (p *PostgresItemRepository) Create(i *models.Item) error {
 
-	query := "INSERT INTO items(id,ownerid,title,description) VALUES($1,$2,$3,$4)"
+	query := "INSERT INTO items(owner_id,title,description) VALUES($1,$2,$3) RETURNING id, created_at"
 
-	_, err := p.db.Exec(query, i.ID, i.OwnerId, i.Title, i.Description)
+	err := p.db.QueryRow(query, i.OwnerId, i.Title, i.Description).Scan(&i.ID, &i.CreatedAt)
 
 	if err != nil {
 
@@ -37,6 +37,7 @@ func (p *PostgresItemRepository) Create(i *models.Item) error {
 		return err
 
 	}
+
 	return nil
 
 }
@@ -45,7 +46,7 @@ func (p *PostgresItemRepository) GetById(id string) (*models.Item, error) {
 
 	var i models.Item
 
-	query := "SELECT id,ownerid,title,description FROM items WHERE id = $1"
+	query := "SELECT id,owner_id,title,description FROM items WHERE id = $1"
 
 	if err := p.db.Get(&i, query, id); err != nil {
 
@@ -62,7 +63,7 @@ func (p *PostgresItemRepository) ListByOwner(ownerId string) ([]*models.Item, er
 
 	is := []*models.Item{}
 
-	query := "SELECT id,ownerid,title,description FROM items WHERE ownerid=$1"
+	query := "SELECT id,owner_id,title,description FROM items WHERE owner_id=$1"
 
 	if err := p.db.Select(&is, query, ownerId); err != nil {
 
@@ -78,7 +79,7 @@ func (p *PostgresItemRepository) ListByOwner(ownerId string) ([]*models.Item, er
 
 func (p *PostgresItemRepository) Update(i *models.Item) error {
 
-	query := "UPDATE items SET ownerid = $1, title = $2, description = $3 WHERE id = $4"
+	query := "UPDATE items SET owner_id = $1, title = $2, description = $3 WHERE id = $4"
 
 	_, err := p.db.Exec(query, i.OwnerId, i.Title, i.Description, i.ID)
 

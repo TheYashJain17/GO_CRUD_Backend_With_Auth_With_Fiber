@@ -34,6 +34,8 @@ func (s *itemService) CreateItem(OwnerId string, Title string, Description strin
 		Description: Description,
 	}
 
+	log.Println("The item data we are getting is", it)
+
 	if err := s.repo.Create(it); err != nil {
 
 		log.Println("Thre error we are getting is", err)
