@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -12,11 +13,24 @@ import (
 	"sample_go_crud/services"
 	"time"
 
+	"github.com/joho/godotenv"
+	_ "github.com/lib/pq"
+
 	"github.com/gin-gonic/gin"
+	"github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"github.com/jmoiron/sqlx"
 )
 
 func main() {
+
+	if err := godotenv.Load(); err != nil {
+
+		fmt.Println(".env not found")
+		return
+
+	}
 
 	dbUrl := os.Getenv("DATABASE_URL")
 
@@ -26,6 +40,8 @@ func main() {
 		return
 
 	}
+
+	runMigrations(dbUrl)
 
 	db, err := sqlx.Connect("postgres", dbUrl)
 
@@ -104,7 +120,7 @@ func main() {
 
 func getPort() string {
 
-	port := os.Getenv("port")
+	port := os.Getenv("PORT")
 
 	if port == "" {
 
@@ -113,4 +129,25 @@ func getPort() string {
 	}
 
 	return port
+}
+
+func runMigrations(dbUrl string) {
+
+	m, err := migrate.New("file://db/migrations", dbUrl)
+
+	if err != nil {
+
+		log.Fatalf("Error occurred while running migrations %v", err)
+		return
+
+	}
+
+	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+
+		log.Fatalf("Migration failed: %v", err)
+
+	}
+
+	log.Println("Migrations Applied Succesfully")
+
 }
