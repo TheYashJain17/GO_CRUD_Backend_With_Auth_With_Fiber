@@ -42,7 +42,13 @@ func (s *userService) Signup(name string, email string, password string) (*model
 
 	}
 
-	pwHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	// pwHash, err := utils.HashPassword(password)
+
+	pwHash, err := utils.HashPasswordAsync(password)
+
+	// fmt.Println("the password we are getting is", password)
+	// pwHash, err := bcrypt.GenerateFromPassword([]byte(password), 6)
+	// fmt.Println("the password hash we are getting is", pwHash)
 
 	if err != nil {
 

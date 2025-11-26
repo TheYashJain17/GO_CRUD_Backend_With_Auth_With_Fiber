@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"sample_go_crud/handlers"
 	"sample_go_crud/middlewares"
 	"sample_go_crud/repositories"
@@ -50,6 +51,10 @@ func main() {
 		log.Fatalf("Failed to connect to db %v", err)
 		return
 	}
+
+	db.SetMaxOpenConns(2 * runtime.NumCPU())
+	db.SetMaxIdleConns(runtime.NumCPU())
+	db.SetConnMaxLifetime(time.Minute * 5)
 
 	defer db.Close()
 
