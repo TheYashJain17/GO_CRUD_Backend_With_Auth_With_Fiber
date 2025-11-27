@@ -8,7 +8,6 @@ import (
 	"sample_go_crud/repositories"
 	"sample_go_crud/utils"
 
-	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -59,7 +58,6 @@ func (s *userService) Signup(name string, email string, password string) (*model
 
 	user := &models.User{
 
-		ID:           uuid.New().String(),
 		Name:         name,
 		Email:        email,
 		PasswordHash: string(pwHash),

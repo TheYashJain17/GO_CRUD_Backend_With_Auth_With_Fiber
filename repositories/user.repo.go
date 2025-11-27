@@ -29,9 +29,9 @@ func NewPostgresUserRepo(db *sqlx.DB) *PostgresUserRepository {
 
 func (p *PostgresUserRepository) Create(u *models.User) error {
 
-	query := "INSERT INTO users(id,name,email,password) VALUES($1,$2,$3,$4)"
+	query := "INSERT INTO users(name,email,password) VALUES($1,$2,$3) RETURNING id, created_at"
 
-	_, err := p.db.Exec(query, u.ID, u.Name, u.Email, u.PasswordHash)
+	err := p.db.QueryRow(query, u.Name, u.Email, u.PasswordHash).Scan(&u.ID, &u.CreatedAt)
 
 	if err != nil {
 
