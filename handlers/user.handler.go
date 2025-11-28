@@ -4,7 +4,8 @@ import (
 	"net/http"
 	"sample_go_crud/services"
 
-	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
+	"github.com/gofiber/fiber/v2"
 )
 
 type AuthHandler struct {
@@ -12,15 +13,17 @@ type AuthHandler struct {
 }
 
 type SignupRequest struct {
-	Name     string `json:"name" binding:"required"`
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
+	Name     string `json:"name" validate:"required"`
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required"`
 }
 
 type LoginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required"`
 }
+
+var validate = validator.New()
 
 func NewAuthHandler(s services.UserService) *AuthHandler {
 
@@ -28,13 +31,20 @@ func NewAuthHandler(s services.UserService) *AuthHandler {
 
 }
 
-func (h *AuthHandler) Signup(c *gin.Context) {
+func (h *AuthHandler) Signup(c *fiber.Ctx) {
 
 	var req SignupRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.BodyParser(&req); err != nil {
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		return
+
+	}
+
+	if err := validate.Struct(&req); err != nil {
+
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 		return
 
 	}
@@ -43,21 +53,27 @@ func (h *AuthHandler) Signup(c *gin.Context) {
 
 	if err != nil {
 
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"user": u, "success": true})
+	c.Status(http.StatusOK).JSON(fiber.Map{"user": u, "success": true})
 
 }
 
-func (h *AuthHandler) Login(c *gin.Context) {
+func (h *AuthHandler) Login(c *fiber.Ctx) {
 
 	var req LoginRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.BodyParser(&req); err != nil {
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		return
+
+	}
+	if err := validate.Struct(&req); err != nil {
+
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 		return
 
 	}
@@ -66,11 +82,11 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	if err != nil {
 
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid Credentials"})
+		c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "Invalid Credentials"})
 		return
 
 	}
 
-	c.JSON(http.StatusOK, token)
+	c.Status(http.StatusOK).JSON(fiber.Map{"token": token})
 
 }
