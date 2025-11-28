@@ -6,19 +6,18 @@ import (
 	"sample_go_crud/utils"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func AuthMiddleware() gin.HandlerFunc {
+func AuthMiddleware() fiber.Handler {
 
-	return func(c *gin.Context) {
+	return func(c *fiber.Ctx) error {
 
-		auth := c.GetHeader("Authorization")
+		auth := c.Get("Authorization")
 
 		if auth == "" {
 
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Missing Authorization Header"})
-			return
+			return c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "Missing Authorization Header"})
 
 		}
 
@@ -26,8 +25,7 @@ func AuthMiddleware() gin.HandlerFunc {
 
 		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
 
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid Authorization Header"})
-			return
+			return c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "Invalid Authorization Header"})
 
 		}
 		// log.Println("The parts we are getting from middlware is", parts)
@@ -40,16 +38,15 @@ func AuthMiddleware() gin.HandlerFunc {
 
 		if err != nil {
 
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
-			return
+			return c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "invalid token"})
 
 		}
 
 		log.Println("The user info we are getting is", userId, userEmail)
 
-		c.Set("userId", userId)
-		c.Set("userEmail", userEmail)
-		c.Next()
+		c.Locals("userId", userId)
+		c.Locals("userEmail", userEmail)
+		return c.Next()
 
 	}
 
