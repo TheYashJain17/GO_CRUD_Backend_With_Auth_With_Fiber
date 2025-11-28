@@ -6,7 +6,8 @@ import (
 	"sample_go_crud/models"
 	"sample_go_crud/services"
 
-	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
+	"github.com/gofiber/fiber/v2"
 )
 
 type ItemHandler struct {
@@ -15,7 +16,7 @@ type ItemHandler struct {
 
 type CreateItemRequest struct {
 	// OwnerId     string `json:"owner_id" binding:"required"`
-	Title       string `json:"title" binding:"required"`
+	Title       string `json:"title" validate:"required"`
 	Description string `json:"description"`
 }
 
@@ -24,26 +25,32 @@ type UpdateItemRequest struct {
 	Description *string `json:"description"`
 }
 
+var validateRequest = validator.New()
+
 func NewServiceHandler(s services.ItemService) *ItemHandler {
 
 	return &ItemHandler{svc: s}
 
 }
 
-func (h *ItemHandler) CreateItem(c *gin.Context) {
+func (h *ItemHandler) CreateItem(c *fiber.Ctx) {
 
 	var req CreateItemRequest
 
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.BodyParser(&req); err != nil {
 
-		log.Println("The error we are getting on line 39 in create item is", err)
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		return
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	}
+	if err := validateRequest.Struct(&req); err != nil {
+
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 		return
 
 	}
 
-	userId := c.GetString("userId")
+	userId := c.Locals("userId").(string)
 
 	// i, err := h.svc.CreateItem(req.OwnerId, req.Title, req.Description)
 	i, err := h.svc.CreateItem(userId, req.Title, req.Description)
@@ -52,22 +59,22 @@ func (h *ItemHandler) CreateItem(c *gin.Context) {
 
 	if err != nil {
 
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 		return
 
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"item": i})
+	c.Status(http.StatusCreated).JSON(fiber.Map{"item": i})
 
 }
 
-func (h *ItemHandler) GetItemById(c *gin.Context) {
+func (h *ItemHandler) GetItemById(c *fiber.Ctx) {
 
-	id := c.Param("id")
+	id := c.Params("id")
 
 	if id == "" {
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": "please provide item id"})
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
 		return
 
 	}
@@ -76,22 +83,22 @@ func (h *ItemHandler) GetItemById(c *gin.Context) {
 
 	if err != nil {
 
-		c.JSON(http.StatusNotFound, gin.H{"error": "item doesnt exist with this id"})
+		c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "item doesnt exist with this id"})
 		return
 
 	}
 
-	c.JSON(http.StatusOK, gin.H{"item": i})
+	c.Status(http.StatusOK).JSON(fiber.Map{"item": i})
 
 }
 
-func (h *ItemHandler) ListOwnerItems(c *gin.Context) {
+func (h *ItemHandler) ListOwnerItems(c *fiber.Ctx) {
 
-	userId := c.GetString("userId")
+	userId := c.Locals("userId").(string)
 
 	if userId == "" {
 
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "please login first"})
+		c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
 		return
 
 	}
@@ -100,30 +107,30 @@ func (h *ItemHandler) ListOwnerItems(c *gin.Context) {
 
 	if err != nil {
 
-		c.JSON(http.StatusOK, gin.H{"items": []*models.Item{}})
+		c.Status(http.StatusOK).JSON(fiber.Map{"items": []*models.Item{}})
 		return
 
 	}
 
-	c.JSON(http.StatusOK, gin.H{"items": items})
+	c.Status(http.StatusOK).JSON(fiber.Map{"items": items})
 
 }
 
-func (h *ItemHandler) UpdateItem(c *gin.Context) {
+func (h *ItemHandler) UpdateItem(c *fiber.Ctx) {
 
 	itemId := c.Query("itemId")
-	userId := c.GetString("userId")
+	userId := c.Locals("userId").(string)
 
 	if userId == "" {
 
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "please login first"})
+		c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
 		return
 
 	}
 
 	if itemId == "" {
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": "please provide item id"})
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
 		return
 
 	}
@@ -132,23 +139,29 @@ func (h *ItemHandler) UpdateItem(c *gin.Context) {
 
 	if err != nil {
 
-		c.JSON(http.StatusNotFound, gin.H{"error": "there is no item with this id"})
+		c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "there is no item with this id"})
 		return
 
 	}
 
 	if item.OwnerId != userId {
 
-		c.JSON(http.StatusForbidden, gin.H{"error": "you are not the owner of this item"})
+		c.Status(http.StatusForbidden).JSON(fiber.Map{"error": "you are not the owner of this item"})
 		return
 
 	}
 
 	var request UpdateItemRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.BodyParser(&request); err != nil {
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		return
+
+	}
+	if err := validateRequest.Struct(&request); err != nil {
+
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 		return
 
 	}
@@ -167,22 +180,22 @@ func (h *ItemHandler) UpdateItem(c *gin.Context) {
 
 	if err := h.svc.UpdateItem(item); err != nil {
 
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 		return
 
 	}
 
-	c.JSON(http.StatusOK, gin.H{"item": item})
+	c.Status(http.StatusOK).JSON(fiber.Map{"item": item})
 
 }
 
-func (h *ItemHandler) DeleteItem(c *gin.Context) {
+func (h *ItemHandler) DeleteItem(c *fiber.Ctx) {
 
-	userId := c.GetString("userId")
+	userId := c.Locals("userId").(string)
 
 	if userId == "" {
 
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "please login first"})
+		c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
 		return
 
 	}
@@ -191,7 +204,7 @@ func (h *ItemHandler) DeleteItem(c *gin.Context) {
 
 	if itemId == "" {
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": "please provide item id"})
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
 		return
 
 	}
@@ -200,21 +213,21 @@ func (h *ItemHandler) DeleteItem(c *gin.Context) {
 
 	if err != nil {
 
-		c.JSON(http.StatusNotFound, gin.H{"error": "item not found"})
+		c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "item not found"})
 		return
 
 	}
 
 	if userId != item.OwnerId {
 
-		c.JSON(http.StatusForbidden, gin.H{"error": "you are not the owner of this item"})
+		c.Status(http.StatusForbidden).JSON(fiber.Map{"error": "you are not the owner of this item"})
 		return
 
 	}
 
 	if err := h.svc.DeleteItem(itemId); err != nil {
 
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 
 		return
 
