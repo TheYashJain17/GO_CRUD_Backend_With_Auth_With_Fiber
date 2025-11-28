@@ -33,20 +33,18 @@ func NewServiceHandler(s services.ItemService) *ItemHandler {
 
 }
 
-func (h *ItemHandler) CreateItem(c *fiber.Ctx) {
+func (h *ItemHandler) CreateItem(c *fiber.Ctx) error {
 
 	var req CreateItemRequest
 
 	if err := c.BodyParser(&req); err != nil {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 
 	}
 	if err := validateRequest.Struct(&req); err != nil {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 
 	}
 
@@ -59,23 +57,21 @@ func (h *ItemHandler) CreateItem(c *fiber.Ctx) {
 
 	if err != nil {
 
-		c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 
 	}
 
-	c.Status(http.StatusCreated).JSON(fiber.Map{"item": i})
+	return c.Status(http.StatusCreated).JSON(fiber.Map{"item": i})
 
 }
 
-func (h *ItemHandler) GetItemById(c *fiber.Ctx) {
+func (h *ItemHandler) GetItemById(c *fiber.Ctx) error {
 
 	id := c.Params("id")
 
 	if id == "" {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
 
 	}
 
@@ -83,23 +79,21 @@ func (h *ItemHandler) GetItemById(c *fiber.Ctx) {
 
 	if err != nil {
 
-		c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "item doesnt exist with this id"})
-		return
+		return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "item doesnt exist with this id"})
 
 	}
 
-	c.Status(http.StatusOK).JSON(fiber.Map{"item": i})
+	return c.Status(http.StatusOK).JSON(fiber.Map{"item": i})
 
 }
 
-func (h *ItemHandler) ListOwnerItems(c *fiber.Ctx) {
+func (h *ItemHandler) ListOwnerItems(c *fiber.Ctx) error {
 
 	userId := c.Locals("userId").(string)
 
 	if userId == "" {
 
-		c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
-		return
+		return c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
 
 	}
 
@@ -107,31 +101,28 @@ func (h *ItemHandler) ListOwnerItems(c *fiber.Ctx) {
 
 	if err != nil {
 
-		c.Status(http.StatusOK).JSON(fiber.Map{"items": []*models.Item{}})
-		return
+		return c.Status(http.StatusOK).JSON(fiber.Map{"items": []*models.Item{}})
 
 	}
 
-	c.Status(http.StatusOK).JSON(fiber.Map{"items": items})
+	return c.Status(http.StatusOK).JSON(fiber.Map{"items": items})
 
 }
 
-func (h *ItemHandler) UpdateItem(c *fiber.Ctx) {
+func (h *ItemHandler) UpdateItem(c *fiber.Ctx) error {
 
 	itemId := c.Query("itemId")
 	userId := c.Locals("userId").(string)
 
 	if userId == "" {
 
-		c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
-		return
+		return c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
 
 	}
 
 	if itemId == "" {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
 
 	}
 
@@ -139,15 +130,13 @@ func (h *ItemHandler) UpdateItem(c *fiber.Ctx) {
 
 	if err != nil {
 
-		c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "there is no item with this id"})
-		return
+		return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "there is no item with this id"})
 
 	}
 
 	if item.OwnerId != userId {
 
-		c.Status(http.StatusForbidden).JSON(fiber.Map{"error": "you are not the owner of this item"})
-		return
+		return c.Status(http.StatusForbidden).JSON(fiber.Map{"error": "you are not the owner of this item"})
 
 	}
 
@@ -155,14 +144,12 @@ func (h *ItemHandler) UpdateItem(c *fiber.Ctx) {
 
 	if err := c.BodyParser(&request); err != nil {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 
 	}
 	if err := validateRequest.Struct(&request); err != nil {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 
 	}
 
@@ -180,23 +167,21 @@ func (h *ItemHandler) UpdateItem(c *fiber.Ctx) {
 
 	if err := h.svc.UpdateItem(item); err != nil {
 
-		c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 
 	}
 
-	c.Status(http.StatusOK).JSON(fiber.Map{"item": item})
+	return c.Status(http.StatusOK).JSON(fiber.Map{"item": item})
 
 }
 
-func (h *ItemHandler) DeleteItem(c *fiber.Ctx) {
+func (h *ItemHandler) DeleteItem(c *fiber.Ctx) error {
 
 	userId := c.Locals("userId").(string)
 
 	if userId == "" {
 
-		c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
-		return
+		return c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "please login first"})
 
 	}
 
@@ -204,8 +189,7 @@ func (h *ItemHandler) DeleteItem(c *fiber.Ctx) {
 
 	if itemId == "" {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "please provide item id"})
 
 	}
 
@@ -213,26 +197,22 @@ func (h *ItemHandler) DeleteItem(c *fiber.Ctx) {
 
 	if err != nil {
 
-		c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "item not found"})
-		return
+		return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "item not found"})
 
 	}
 
 	if userId != item.OwnerId {
 
-		c.Status(http.StatusForbidden).JSON(fiber.Map{"error": "you are not the owner of this item"})
-		return
+		return c.Status(http.StatusForbidden).JSON(fiber.Map{"error": "you are not the owner of this item"})
 
 	}
 
 	if err := h.svc.DeleteItem(itemId); err != nil {
 
-		c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-
-		return
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 
 	}
 
-	c.Status(http.StatusNoContent)
+	return c.SendStatus(http.StatusNoContent)
 
 }

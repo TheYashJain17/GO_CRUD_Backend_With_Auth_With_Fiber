@@ -31,21 +31,19 @@ func NewAuthHandler(s services.UserService) *AuthHandler {
 
 }
 
-func (h *AuthHandler) Signup(c *fiber.Ctx) {
+func (h *AuthHandler) Signup(c *fiber.Ctx) error {
 
 	var req SignupRequest
 
 	if err := c.BodyParser(&req); err != nil {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 
 	}
 
 	if err := validate.Struct(&req); err != nil {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 
 	}
 
@@ -53,28 +51,25 @@ func (h *AuthHandler) Signup(c *fiber.Ctx) {
 
 	if err != nil {
 
-		c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 
-	c.Status(http.StatusOK).JSON(fiber.Map{"user": u, "success": true})
+	return c.Status(http.StatusOK).JSON(fiber.Map{"user": u, "success": true})
 
 }
 
-func (h *AuthHandler) Login(c *fiber.Ctx) {
+func (h *AuthHandler) Login(c *fiber.Ctx) error {
 
 	var req LoginRequest
 
 	if err := c.BodyParser(&req); err != nil {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 
 	}
 	if err := validate.Struct(&req); err != nil {
 
-		c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
-		return
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 
 	}
 
@@ -82,11 +77,10 @@ func (h *AuthHandler) Login(c *fiber.Ctx) {
 
 	if err != nil {
 
-		c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "Invalid Credentials"})
-		return
+		return c.Status(http.StatusUnauthorized).JSON(fiber.Map{"error": "Invalid Credentials"})
 
 	}
 
-	c.Status(http.StatusOK).JSON(fiber.Map{"token": token})
+	return c.Status(http.StatusOK).JSON(fiber.Map{"token": token})
 
 }

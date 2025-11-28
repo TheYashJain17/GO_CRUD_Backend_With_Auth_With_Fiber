@@ -14,10 +14,10 @@ import (
 	"sample_go_crud/services"
 	"time"
 
+	"github.com/gofiber/fiber/v2"
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 
-	"github.com/gin-gonic/gin"
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
@@ -67,59 +67,55 @@ func main() {
 	userHandler := handlers.NewAuthHandler(userSvc)
 	itemHandler := handlers.NewServiceHandler(itemSvc)
 
-	router := gin.Default()
+	// router := gin.Default()
+
+	router := fiber.New()
 
 	api := router.Group("/api/v1/go")
 
-	api.GET("", func(c *gin.Context) {
+	api.Get("", func(c *fiber.Ctx) error {
 
-		c.JSON(http.StatusOK, gin.H{"message": "Health route working fine"})
+		return c.Status(http.StatusOK).JSON(fiber.Map{"message": "Health route working fine"})
 
 	})
-	api.POST("/user/signup", userHandler.Signup)
-	api.POST("/user/login", userHandler.Login)
+	api.Post("/user/signup", userHandler.Signup)
+	api.Post("/user/login", userHandler.Login)
 
 	protectedRoutesGroup := router.Group("/api/v1/go")
 
 	protectedRoutesGroup.Use(middlewares.AuthMiddleware())
 
-	protectedRoutesGroup.GET("/items", itemHandler.ListOwnerItems)
-	protectedRoutesGroup.GET("/item/:id", itemHandler.GetItemById)
-	protectedRoutesGroup.POST("/item", itemHandler.CreateItem)
-	protectedRoutesGroup.PUT("/item", itemHandler.UpdateItem)
-	protectedRoutesGroup.DELETE("/item", itemHandler.DeleteItem)
-
-	srv := &http.Server{
-
-		Addr:    ":" + getPort(),
-		Handler: router,
-	}
+	protectedRoutesGroup.Get("/items", itemHandler.ListOwnerItems)
+	protectedRoutesGroup.Get("/item/:id", itemHandler.GetItemById)
+	protectedRoutesGroup.Post("/item", itemHandler.CreateItem)
+	protectedRoutesGroup.Put("/item", itemHandler.UpdateItem)
+	protectedRoutesGroup.Delete("/item", itemHandler.DeleteItem)
 
 	go func() {
+		addr := ":" + getPort()
+		log.Printf("Server starting on %s\n", addr)
 
-		log.Printf("Server starting on %s\n", srv.Addr)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-
-			log.Fatalf("Server listening error %v", err)
-
+		if err := router.Listen(addr); err != nil {
+			log.Fatalf("Server startup error: %v", err)
 		}
-
 	}()
 
+	// Graceful shutdown
 	quit := make(chan os.Signal, 1)
-
 	signal.Notify(quit, os.Interrupt)
-	<-quit
-	log.Println("shutting server down")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	<-quit
+	log.Println("Shutting down server...")
+
+	// Create context with timeout (same as your Gin code)
+	_, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	if err := srv.Shutdown(ctx); err != nil {
-
-		log.Fatalf("server forced to shutdown %v", err)
-
+	if err := router.Shutdown(); err != nil {
+		log.Fatalf("Server forced to shutdown: %v", err)
 	}
+
+	log.Println("Server exited properly")
 
 }
 
